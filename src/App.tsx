@@ -2100,7 +2100,7 @@ function Booking({ preset }: { preset: BookingPreset }) {
   const card = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
   const slotsRef = useRef<HTMLDivElement>(null);
-  const mounted = useRef(false);
+  const prevStep = useRef(step);
 
   // Depois de escolher algo, leva o botão "continuar" (ou os horários) para dentro da tela.
   const reveal = (el: HTMLElement | null) => {
@@ -2121,10 +2121,8 @@ function Booking({ preset }: { preset: BookingPreset }) {
   }, [preset.nonce, preset.serviceId]);
 
   useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true;
-      return;
-    }
+    if (prevStep.current === step) return; // não mudou de etapa (ex.: montagem/StrictMode) → não rola
+    prevStep.current = step;
     const el = card.current;
     if (!el) return;
     const top = el.getBoundingClientRect().top;
@@ -3798,6 +3796,12 @@ export default function App() {
   }, []);
 
   const [preset, setPreset] = useState<BookingPreset>({ nonce: 0 });
+
+  // Sempre abre no topo (evita o navegador restaurar uma posição antiga).
+  useEffect(() => {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    if (!location.hash) window.scrollTo(0, 0);
+  }, []);
 
   // Todo CTA do site passa por aqui: escolhe o serviço (se houver) e leva à seção de agendamento.
   const book = useCallback((serviceId?: string) => {
